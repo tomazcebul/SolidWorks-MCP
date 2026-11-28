@@ -38,6 +38,24 @@ Both tools have been checked against a real part (the 12G940 head face).
 4. **Stable references.** Every entity a tool creates is returned with a reference that later calls can use.
 5. **Guarded execution.** Use the existing session guards only. Never use raw COM.
 6. **Tests with every tool.** Add unit tests (`pytest -m "not solidworks"`) and at least one live test marked `solidworks`.
+7. **Compact by default.** Return a concise outcome, stable references and essential verification state. Let callers opt in to selective detail (requested entities or fields) or full detail; do not echo the entire input or sketch by default.
+8. **Keep actionable diagnostics.** Compact responses must retain errors, warnings, failed item references, partial-success state and the verification needed to decide whether the task succeeded. Never trade correctness or recovery information for fewer tokens.
+9. **Reduce round trips.** Batch coherent entities, relations and dimensions where dependencies permit. Perform mechanical work server-side, including batch-local reference resolution, repetitive geometry generation and validation, rather than requiring the caller to enumerate or inspect every intermediate step. Report per-item outcomes and preserve guarded execution.
+
+## Token-efficiency benchmarks
+
+Measure **tokens per successful task**, not just response size. Compare the current workflow with the proposed tools using the same starting model, task requirements, client/model configuration and independent completion checks. Include compact, selective and full-detail response modes.
+
+Representative tasks:
+
+- Create a fully defined native circle and a centre rectangle with corner fillets.
+- Rebuild the head-face sketch using Phase 1 entities, relations and dimensions.
+- Edit a sketch using an offset or pattern, then read back only the affected entities.
+- Recover from an invalid entity reference or conflicting dimension in a batch, checking partial-success diagnostics and the final sketch state.
+
+For each task and response mode, record total input tokens, output tokens, tool-call count, completion rate and retries across repeated runs. Include all calls, readbacks, verification and recovery attempts, including failed runs. Record retry counts separately from tool-call counts and state the run count and completion criteria.
+
+Calculate tokens per successful task as total input plus output tokens across all runs divided by the number of independently verified successful runs; report N/A when none succeed. Report input/output totals and call counts alongside this metric so smaller responses cannot hide additional round trips, retries or lower completion rates. Establish a baseline before setting reduction targets; accept efficiency changes only when essential diagnostics and verified completion are preserved.
 
 ## Phases
 
