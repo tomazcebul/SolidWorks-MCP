@@ -9,6 +9,10 @@ All notable changes to this project are documented here. This project follows
 - `add_circle_sketch(plane, center_mm, diameter_mm, name)`: one native circle
   on any plane, fully defined by its centre (from the origin) and a diameter,
   so a port or hole is a single editable circle rather than two arcs.
+- `add_center_rectangle_sketch(plane, center_mm, width_mm, height_mm,
+  corner_radius_mm, name)`: a centre rectangle (construction diagonals and a
+  centre point) on any plane, fully defined by its centre, width and height,
+  with optional sketch fillets sharing one radius dimension.
 
 ## [0.21.0] — 2026-11-18
 

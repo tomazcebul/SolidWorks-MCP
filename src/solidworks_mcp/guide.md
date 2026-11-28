@@ -156,6 +156,10 @@ stray drag in SolidWorks can change the part.
 - **Round ports and holes on a plane**: `add_circle_sketch(plane, center_mm,
   diameter_mm)` draws one native circle, dimensioned by its centre and
   diameter; cut or extrude it like an `add_sketch` sketch.
+- **Rectangular ports and pads on a plane**: `add_center_rectangle_sketch(plane,
+  center_mm, width_mm, height_mm, corner_radius_mm)` draws a centre rectangle
+  dimensioned by its centre, width and height; `corner_radius_mm` rounds all
+  four corners with one radius dimension.
 - **Flowing outlines** (an S-bend in a leg, a hub running into a beam):
   `add_sketch(plane, start_mm, segments)` draws a chain on any plane:
   `{"line": [u, v]}`, `{"arc": [u, v], "through": [u, v]}`, `{"arc": [u, v],

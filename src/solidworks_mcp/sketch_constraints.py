@@ -18,6 +18,7 @@ import win32com.client
 
 from . import binding
 from .constants import (
+    SW_CONSTRAINT_AT_MIDDLE,
     SW_CONSTRAINT_COINCIDENT,
     SW_CONSTRAINT_COLINEAR,
     SW_CONSTRAINT_FIXED,
@@ -322,6 +323,59 @@ class SketchDefiner:
             return dims
         finally:
             self._resume(paused)
+
+    def define_center_rectangle(self, lines, diagonals, centre, center_mm, size_mm) -> dict:
+        """Constrain a centre rectangle the way SolidWorks' Center Rectangle does.
+
+        lines run bottom, right, top, left from the bottom-left corner;
+        diagonals are construction lines from corner 0 to 2 and 1 to 3; centre
+        is a sketch point at the middle of the first. Returns {role: name}:
+        x and y place the centre from the origin (a zero becomes a relation),
+        width and height size it.
+        """
+        def point(dispatch):
+            return binding.wrap(dispatch, self._mod.ISketchPoint)
+
+        lines = [binding.wrap(line, self._mod.ISketchLine) for line in lines]
+        diagonals = [binding.wrap(line, self._mod.ISketchLine) for line in diagonals]
+        corners = [point(line.GetStartPoint2()) for line in lines]
+        ends = [point(line.GetEndPoint2()) for line in lines]
+        ties = [(ends[i], corners[(i + 1) % 4]) for i in range(4)]
+        for (a, b), diagonal in zip(((0, 2), (1, 3)), diagonals):
+            ties += [(point(diagonal.GetStartPoint2()), corners[a]), (point(diagonal.GetEndPoint2()), corners[b])]
+        paused = self._pause()
+        try:
+            for one, other in ties:
+                if tuple(one.GetID()) != tuple(other.GetID()):
+                    self._relate(SW_CONSTRAINT_COINCIDENT, "corner", one, other)
+            self._relate(SW_CONSTRAINT_HORIZONTAL, "horizontal", lines[0])
+            self._relate(SW_CONSTRAINT_VERTICAL, "vertical", lines[1])
+            self._relate(SW_CONSTRAINT_HORIZONTAL, "horizontal", lines[2])
+            self._relate(SW_CONSTRAINT_VERTICAL, "vertical", lines[3])
+            self._relate(SW_CONSTRAINT_AT_MIDDLE, "midpoint", centre, diagonals[0])
+        finally:
+            self._resume(paused)
+        dims = self.place_point(centre, center_mm, {("x", 0): "x", ("y", 0): "y"})
+        paused = self._pause()
+        try:
+            for role, line, value in (("width", lines[0], size_mm[0]), ("height", lines[1], size_mm[1])):
+                dims[role] = self._length(line, role, value)
+        finally:
+            self._resume(paused)
+        return dims
+
+    def _length(self, line, role: str, value_mm: float) -> str:
+        """Dimension a line's length and drive it to value_mm."""
+        if not binding.wrap(line, self._mod.ISketchSegment).Select4(False, None):
+            raise SolidWorksError(f"Could not select the line for dimension '{role}'.")
+        start, end = (binding.wrap(p, self._mod.ISketchPoint) for p in (line.GetStartPoint2(), line.GetEndPoint2()))
+        display = self._model.AddDimension2((start.X + end.X) / 2 + _TEXT_OFFSET_M,
+                                            (start.Y + end.Y) / 2 + _TEXT_OFFSET_M, 0.0)
+        if display is None:
+            raise SolidWorksError(f"SolidWorks refused the dimension '{role}'.")
+        dim = binding.wrap(binding.wrap(display, self._mod.IDisplayDimension).GetDimension2(0), self._mod.IDimension)
+        dim.SystemValue = mm_to_m(value_mm)
+        return self._named(display, role)
 
     def fix(self, segments) -> None:
         """Freeze lines, arcs and splines: fully defined, nothing to edit.
