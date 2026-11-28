@@ -3,6 +3,13 @@
 All notable changes to this project are documented here. This project follows
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- `add_circle_sketch(plane, center_mm, diameter_mm, name)`: one native circle
+  on any plane, fully defined by its centre (from the origin) and a diameter,
+  so a port or hole is a single editable circle rather than two arcs.
+
 ## [0.21.0] — 2026-11-18
 
 ### Changed

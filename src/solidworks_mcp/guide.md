@@ -153,6 +153,9 @@ stray drag in SolidWorks can change the part.
   `add_sketch` with tangent arcs. Profiles over 24 points cannot be
   rounded (they are fixed, not dimensioned). For a plain rounded block,
   `add_box` plus `add_fillet(edges="z")` works as well.
+- **Round ports and holes on a plane**: `add_circle_sketch(plane, center_mm,
+  diameter_mm)` draws one native circle, dimensioned by its centre and
+  diameter; cut or extrude it like an `add_sketch` sketch.
 - **Flowing outlines** (an S-bend in a leg, a hub running into a beam):
   `add_sketch(plane, start_mm, segments)` draws a chain on any plane:
   `{"line": [u, v]}`, `{"arc": [u, v], "through": [u, v]}`, `{"arc": [u, v],

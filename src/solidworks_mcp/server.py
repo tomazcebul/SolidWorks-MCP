@@ -618,6 +618,18 @@ async def add_sketch(plane: str, start_mm: list, segments: list, name: str | Non
 
 
 @mcp.tool()
+async def add_circle_sketch(plane: str, center_mm: list, diameter_mm: float, name: str | None = None) -> dict:
+    """Draw one native circle on a plane, fully defined, to extrude or cut.
+
+    plane as for add_sketch; center_mm is [u, v] in the plane's own axes.
+    The centre is dimensioned from the origin (x, y) and the size by a
+    diameter, so each can be edited later. Then extrude_sketch / cut_sketch
+    the returned sketch.
+    """
+    return await _call(_session.add_circle_sketch, plane, center_mm, diameter_mm, name)
+
+
+@mcp.tool()
 async def cut_sketch(sketch: str, depth_mm: float | None = None, reverse: bool = False,
                      name: str = "Cut") -> dict:
     """Cut an existing sketch of the current part by name into the body.

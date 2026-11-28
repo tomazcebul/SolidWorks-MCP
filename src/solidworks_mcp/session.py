@@ -4004,6 +4004,48 @@ class SolidWorksSession:
                 "dimensions": dimensions, "fully_defined": True,
                 "origin_mm": frame["origin_mm"], "x_axis": frame["x_axis"], "y_axis": frame["y_axis"]}
 
+    def add_circle_sketch(self, plane: str, center_mm: list, diameter_mm: float, name: str | None = None) -> dict:
+        """Draw one native circle on a plane, fully defined: its centre is
+        dimensioned from the origin (x, y) and its size by a diameter. Returns
+        the sketch's name for extrude_sketch / cut_sketch, its dimensions and
+        the plane's frame: [u, v] lies at origin_mm + u x_axis + v y_axis."""
+        model = self._require_model()
+        self._require_part()
+        if not isinstance(center_mm, (list, tuple)) or len(center_mm) != 2:
+            raise SolidWorksError("center_mm must be [u, v] in millimetres.")
+        u, v = (float(c) for c in center_mm)
+        if not (diameter_mm and diameter_mm > 0):
+            raise SolidWorksError("diameter_mm must be positive.")
+        ref, label = self._named_plane(plane)
+        frame = self._plane_frame(ref)
+        model.ClearSelection2(True)
+        if not ref.Select2(False, 0):
+            raise SolidWorksError(f"Could not select the {label}.")
+        before = self._profile_feature_names()
+        sk = binding.wrap(model.SketchManager, self._mod.ISketchManager)
+        sk.InsertSketch(True)
+        try:
+            circle = self._draw_circle(sk, mm_to_m(u), mm_to_m(v), mm_to_m(diameter_mm / 2.0))
+            defined = self._define_sketch(sk, circles=[circle], names={("x", 0): "x", ("y", 0): "y"})
+        finally:
+            model.ClearSelection2(True)
+            sk.InsertSketch(True)
+        new_names = self._profile_feature_names() - before
+        if len(new_names) != 1:
+            raise SolidWorksError(f"Could not identify the sketch just drawn (found {len(new_names)} new sketches).")
+        sketch_name = new_names.pop()
+        dimensions = defined["dimensions"]
+        if name:
+            feature = self._history_feature(sketch_name)
+            feature.Name = name
+            sketch_name = feature.Name
+            dimensions = {role: f"{dim.split('@')[0]}@{sketch_name}" for role, dim in dimensions.items()}
+        if not defined["fully_defined"]:
+            raise SolidWorksError(f"{sketch_name} came out under- or over-defined; this is a bug, please report it.")
+        return {"ok": True, "sketch": sketch_name, "center_mm": [u, v], "diameter_mm": float(diameter_mm),
+                "dimensions": dimensions, "fully_defined": True,
+                "origin_mm": frame["origin_mm"], "x_axis": frame["x_axis"], "y_axis": frame["y_axis"]}
+
     @staticmethod
     def _draw_chain(sk, chain) -> list:
         """Draw the chain's segments in the open sketch, with AddToDB so that no
